@@ -1,0 +1,42 @@
+# Databricks App runtime config (pa-review).
+#
+# CURRENT: agents run inside the app, cases/decisions/audit saved in Lakebase
+# (resource key "database" -> project pa-lakebase), data from the live MCP servers.
+# Delta writes stay off until a SQL warehouse exists.
+#
+# When the SQL warehouse + Lakebase exist (see docs/RUNBOOK.md):
+#   PA_STATE_STORE=lakebase, PA_WRITE_DELTA=true, add the sql-warehouse resource and
+#   DATABRICKS_WAREHOUSE_ID (valueFrom: sql-warehouse), and to read ICD-10 / NPI / CMS
+#   from Unity Catalog instead of MCP set:
+#   PA_DATA_SOURCES="icd10_codes:uc,npi_registry:uc,cms_coverage:uc,pubmed:mcp,clinical_trials:mcp"
+command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+
+env:
+  - name: PA_CATALOG
+    value: "prior_auth"
+  - name: PA_SCHEMA
+    value: "core"
+  - name: PA_AGENT_MODE
+    value: "inprocess"
+  - name: PA_STATE_STORE
+    value: "lakebase"
+  - name: PA_WRITE_DELTA
+    value: "false"
+  - name: PA_LLM_MODEL
+    value: "databricks-claude-sonnet-4-5"
+  - name: PA_MCP_MODE
+    value: "direct"
+  - name: PA_DATA_SOURCES
+    value: ""
+  - name: PA_USE_PROMPT_REGISTRY
+    value: "false"
+  - name: PA_REFERENCE_FALLBACK
+    value: "false"
+  - name: PA_AGENT_TIMEOUT_S
+    value: "300"
+  - name: PA_REVIEWERS                  # emails (comma-separated) who see EVERY user's cases; "*" = everyone.
+    value: ""                           # empty = each user sees only the cases they submitted
+  - name: PA_ALLOW_SELF_DECISION        # demo: the submitter can also accept/override; set "false" in production
+    value: "true"
+  - name: PA_MLFLOW_EXPERIMENT          # traces of every review (app resource key "mlflow-experiment")
+    valueFrom: mlflow-experiment
